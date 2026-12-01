@@ -23,8 +23,35 @@
     <section>
       <h2>Brief</h2>
       <p>
-        Brief
-      </p>
+        Create a webpage that interacts with your arduino. By doing things 
+        with your keyboard or mouse, things must change in the real world! 
+        Vice versa, by doing things on your arduino, the p5 page must also 
+        change.
+        <form action="/action_page.php">
+          <input type="checkbox" id="req1" name="req1" value="Bike">
+          <label for="req1"> 
+            You must use webserial;
+          </label><br>
+          <input type="checkbox" id="req2" name="req2" value="Car">
+          <label for="req2"> 
+            You must have a p5.js setup() and draw() function, 
+            but you can choose to use either plain javascript 
+            or Processing for your project.
+          </label><br>
+          <input type="checkbox" id="req1" name="req1" value="Bike">
+          <label for="req1"> 
+            You must use a minimum of two input devices from the arduino 
+                (e.g. the joystick counts as 2-3 inputs)
+          </label><br>
+          <input type="checkbox" id="req1" name="req1" value="Bike">
+          <label for="req1"> 
+            You must use a minimum of one 
+            output device from the arduino, e.g. an LED.</label><br>
+          <input type="checkbox" id="req3" name="req3" value="Boat">
+          <label for="req3"> Your page needs to follow your own interaction design---it cannot 
+                be an unmodified example from the p5-arduino folder.</label><br><br>
+          <input type="submit" value="Submit">
+        </form>
     </section>
     <br>
 
