@@ -134,7 +134,313 @@
           <h2 style="display: inline; cursor: pointer;">Code</h2>
         </summary>
         <pre><code class="language-cpp">
-          #include Arduino.h;
+          #include <SPI.h>
+          #include <MFRC522.h>
+          #include <LiquidCrystal.h>
+          #include <Wire.h>
+
+          #define SS_PIN     10
+          #define RST_PIN    9
+          #define LED_PIN    8
+
+          MFRC522 mfrc522(SS_PIN, RST_PIN);
+          LiquidCrystal lcd(7, 6, 5, 4, 3, 2);  // RS, E, D4, D5, D6, D7
+
+          const String WATER_UID = "04A9093A7E6180";
+          const String MEDS_UID  = "04534AA55E6181";
+
+          const byte WATER_GOAL = 4;                                         // bottles per day
+          const unsigned long WATER_INTERVAL = 60UL * 60UL * 1000UL;         // next bottle reminder
+          const unsigned long MEDS_INTERVAL  = 24UL * 60UL * 60UL * 1000UL;  // meds reminder
+          const unsigned long DAY_MS         = 24UL * 60UL * 60UL * 1000UL;  // reset
+
+          const unsigned long MESSAGE_TIME = 3000;
+          const unsigned long TAP_COOLDOWN = 1500;
+
+          byte waterCount = 0;
+          bool medsLogged = false;
+          unsigned long lastWater = 0;
+          unsigned long lastMeds = 0;
+          unsigned long waterDayStart = 0;
+          unsigned long splashUntil = 0;   // with your other globals
+
+          unsigned long messageUntil = 0;
+          unsigned long lastTap = 0;
+          unsigned long lastDraw = 0;
+          String msgLine1 = "";
+          String msgLine2 = "";
+
+          byte progressBlock[8] = {
+            B11111,
+            B11111,
+            B11111,
+            B11111,
+            B11111,
+            B11111,
+            B11111,
+            B11111
+          };
+
+          byte apple[] = {
+            B00000,
+            B00010,
+            B00100,
+            B11111,
+            B11111,
+            B11011,
+            B11111,
+            B01110
+          };
+
+          byte pear[] = {
+            B00100,
+            B00100,
+            B01110,
+            B01110,
+            B11111,
+            B11011,
+            B11111,
+            B01110
+          };
+
+          byte caterpillarLeft[] = {
+            B00000,
+            B00000,
+            B00000,
+            B00001,
+            B00011,
+            B11110,
+            B11100,
+            B00000
+          };
+
+          byte caterpillarMiddle[] = {
+            B00000,
+            B01110,
+            B11111,
+            B10001,
+            B00000,
+            B00000,
+            B00000,
+            B00000
+          };
+
+          byte caterpillarRight[] = {
+            B00000,
+            B00000,
+            B00000,
+            B10000,
+            B11000,
+            B01111,
+            B00111,
+            B00000
+          };
+
+          byte caterpillarHead[] = {
+            B00000,
+            B00000,
+            B00000,
+            B00000,
+            B01100,
+            B10100,
+            B11100,
+            B00000
+          };
+
+
+          void setup() {
+            Serial.begin(9600);
+            SPI.begin();
+            mfrc522.PCD_Init();
+            pinMode(LED_PIN, OUTPUT);
+            lcd.begin(16, 2);
+
+            // Register the custom character in slot 0
+            lcd.createChar(0, progressBlock);
+            lcd.createChar(1, apple);
+            lcd.createChar(2, pear);
+            lcd.createChar(3, caterpillarLeft);
+            lcd.createChar(4, caterpillarMiddle);
+            lcd.createChar(5, caterpillarRight);
+            lcd.createChar(6, caterpillarHead);
+
+            runLoadingScreen();
+            delay(500);
+            lcd.clear();
+
+            lcd.setCursor(0, 0);
+            lcd.write(byte(1));
+            lcd.write(byte(2));
+            lcd.print(" no i didnt ");
+            lcd.write(byte(2));
+            lcd.write(byte(1));
+            lcd.setCursor(0, 1);
+            lcd.write(byte(3));
+            lcd.write(byte(4));
+            lcd.write(byte(5));
+            lcd.write(byte(6));
+            lcd.print(" forget!");
+            lcd.write(byte(3));
+            lcd.write(byte(4));
+            lcd.write(byte(5));
+            lcd.write(byte(6));
+
+            splashUntil = millis() + 3000;
+          }
+
+          void loop() {
+            unsigned long now = millis();
+
+            checkDayReset(now);
+            checkTag(now);
+            updateLED(now);
+            updateDisplay(now);
+          }
+
+          // ---------- helpers ----------
+
+          void runLoadingScreen() {
+            lcd.clear();
+            lcd.setCursor(0, 0);
+            lcd.print("loading...");
+
+            for (int col = 0; col < 16; col++) {
+              // Draw the solid block on the bottom row (row 1)
+              lcd.setCursor(col, 1);
+              lcd.write(byte(0));
+
+              // Calculate and display percentage on the top right
+              int percent = map(col + 1, 0, 16, 0, 100);
+              lcd.setCursor(12, 0);
+              if (percent < 100) lcd.print(" ");
+              if (percent < 10) lcd.print(" ");
+              lcd.print(percent);
+              lcd.print("%");
+
+              delay(200); // Adjust speed of the loading bar
+            }
+          }
+
+          bool waterDue(unsigned long now) {
+            if (waterCount >= WATER_GOAL) return false;  // goal done, no more reminders
+            return waterCount == 0 || (now - lastWater >= WATER_INTERVAL);
+          }
+
+          bool medsDue(unsigned long now) {
+            return !medsLogged || (now - lastMeds >= MEDS_INTERVAL);
+          }
+
+          void checkDayReset(unsigned long now) {
+            // New day: start the bottle count over
+            if (waterCount > 0 && now - waterDayStart >= DAY_MS) {
+              waterCount = 0;
+            }
+          }
+
+          // ---------- inputs ----------
+
+          void checkTag(unsigned long now) {
+            if (!mfrc522.PICC_IsNewCardPresent()) return;
+            if (!mfrc522.PICC_ReadCardSerial()) return;
+
+            String uid = "";
+            for (byte i = 0; i < mfrc522.uid.size; i++) {
+              if (mfrc522.uid.uidByte[i] < 0x10) uid += "0";
+              uid += String(mfrc522.uid.uidByte[i], HEX);
+            }
+            uid.toUpperCase();
+
+            mfrc522.PICC_HaltA();
+            mfrc522.PCD_StopCrypto1();
+
+            if (now - lastTap < TAP_COOLDOWN) return;
+            lastTap = now;
+
+            Serial.print("Tag UID: ");
+            Serial.println(uid);
+
+            if (uid == WATER_UID) {
+              if (waterCount >= WATER_GOAL) {
+                showMessage("Goal reached!", String(WATER_GOAL) + "/" + String(WATER_GOAL) + " bottles", now);
+              } else {
+
+                if (waterCount == 0) waterDayStart = now;
+                waterCount++;
+                lastWater = now;
+
+                if (waterCount >= WATER_GOAL) {
+                  showMessage("Water goal done!", "4/4 - amazing!", now);
+                } else {
+                  showMessage("Water logged!", String(waterCount) + "/" + String(WATER_GOAL) + " bottles", now);
+                }
+              }
+            } else if (uid == MEDS_UID) {
+              medsLogged = true;
+              lastMeds = now;
+              showMessage("Meds logged!", "Nice job!", now);
+            } else {
+              showMessage("Unknown tag", "Try again", now);
+            }
+          }
+
+          // ---------- outputs ----------
+
+          void showMessage(String l1, String l2, unsigned long now) {
+            msgLine1 = l1;
+            msgLine2 = l2;
+            messageUntil = now + MESSAGE_TIME;
+            lastDraw = 0;
+          }
+
+          void updateLED(unsigned long now) {
+            if (waterDue(now) || medsDue(now)) {
+              digitalWrite(LED_PIN, (now / 500) % 2);  // blink
+            } else {
+              digitalWrite(LED_PIN, LOW);
+            }
+          }
+
+          String formatAgo(unsigned long ms) {
+            unsigned long mins = ms / 60000UL;
+            if (mins < 1) return "now";
+            if (mins < 60) return String(mins) + "m ago";
+            return String(mins / 60) + "h ago";
+          }
+
+          String formatShort(unsigned long ms) {
+            unsigned long mins = ms / 60000UL;
+            if (mins < 1) return "now";
+            if (mins < 60) return String(mins) + "m";
+            return String(mins / 60) + "h";
+          }
+
+          void printLine(byte row, String text) {
+            while (text.length() < 16) text += " ";
+            lcd.setCursor(0, row);
+            lcd.print(text.substring(0, 16));
+          }
+
+          void updateDisplay(unsigned long now) {
+            if (now < splashUntil) return;
+            if (now - lastDraw < 500) return;
+            lastDraw = now;
+
+            if (now < messageUntil) {
+              printLine(0, msgLine1);
+              printLine(1, msgLine2);
+              return;
+            }
+
+            // Line 1: water
+            String count = String(waterCount) + "/" + String(WATER_GOAL);
+            if (waterCount >= WATER_GOAL) printLine(0, "Water: DONE " + count + "!");
+            else if (waterDue(now))       printLine(0, "Water " + count + " DRINK!");
+            else                          printLine(0, "Water " + count + " " + formatShort(now - lastWater));
+
+            // Line 2: meds
+            if (medsDue(now)) printLine(1, "Meds: TAKE NOW!");
+            else              printLine(1, "Meds ok " + formatAgo(now - lastMeds));
+          }
         </code></pre>          
       </details>
     </section>
