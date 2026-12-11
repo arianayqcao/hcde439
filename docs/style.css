@@ -97,7 +97,7 @@ h2 {
 
 .divider {
   border: none;              /* Removes default browser styling */
-  border-top: 2px solid #ccc; /* Sets thickness, style, and color */
+  border-top: 1px solid #ccc; /* Sets thickness, style, and color */
   margin: 24px 0;             /* Adds vertical spacing */
   width: 100%;                /* Controls line length */
 }
