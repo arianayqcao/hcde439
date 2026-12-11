@@ -26,6 +26,15 @@
         meds have been taken through taps on the RFID reader and displays 
         this status through and LED and messages on an LCD screen.
       </p>
+      <h3>Why I built it</h3>
+      <p>I built it because the past few months, I've been really bad at 
+        remembering to drink water alongside taking my ADHD stimulants, which 
+        are known to dehydrate you really badly. This has had some dire consequences, and 
+        I think I needed to push myself to take care of my body better. 
+        Having ADHD, I always like having something physical as a replacement 
+        for digital things, like journals, using a pencil. It helps since I often have 
+        an out of sight out of mind issue. A physical log would be incredibly helpful. 
+      </p>
     </section>
 
     <section>
@@ -120,7 +129,7 @@
           Red LED (for showing status)
         </li>
         <li>
-          Assorted resistors (for current-limiting)
+          220 ohm resistors (for current-limiting)
         </li>
         <li>
           Waterbottle, pill bottle (for attaching NFC tags too and monitoring)
@@ -132,6 +141,30 @@
           Potentiometer (for setting LCD display contrast)
         </li>
       </ul>
+    </section>
+
+    <!-- Libraries -->
+     <section>
+      <h2>
+        Libraries
+      </h2>
+      <p>I used the MFRC522 library for the RFID reader, which needs to be installed. 
+        I also used the LiquidCrystal and SPI libraries, which came default with the Arduino IDE
+        code app. 
+      </p>
+     </section>
+    
+    <!-- Set-Up -->
+    <section>
+      <h2>Set-up</h2>
+      <p>To set up the NFC tags, you can use Serial Monitor 
+        to set them up, but I went the easy route and used the app 
+        that pairs with the NFC tags that I bought (called 
+        NFC Tools) to read the NFC tags. I believe Apple also 
+        has built in NFC tag readers you can use to complete this step. 
+        Copy each tags' UID (in my case, it was called the serial number) 
+        into WATER_UID and MEDS_UID.
+      </p>
     </section>
 
     <!-- Schematics -->
@@ -495,42 +528,9 @@
         The red LED on pin 8 blinks when either water or meds 
         need to be taken. It turns off once both have been satisfied.
       </p>
-      <p>
-        <strong>Challenges</strong>: I think figuring out the code was the hardest part. 
-        What worked for me was relying on the example code from Arduino 
-        for the LCD display, RFID reader, and potentiometer. 
-        But an issue I ran into with this is it was the most pins I 
-        have ever used in a project. So figuring out which pins would go 
-        where took a lot of brain power (especially trying to remember 
-        which ones needed to be PWM). Another thing that helped was 
-        separating my code into several different files to help separate 
-        all the different parts and pieces and functions. I did have to do quite a bit 
-        of debugging with Claude just because I didn't even know where to continue or 
-        how to figure out what was wrong. I attached the transcripts below. 
-        Another challenge I ran into was I tried to add a button to be able 
-        to cancel if I accidentally tapped to log, but wanted to undo. But 
-        for some reason the button wasn't working, and I was running out of time. 
-        So I just removed it. 
-      </p>
-      <p>
-        <strong>Next steps</strong>: I'd love to try out the button again when I have time. 
-        I'd also want to save progress somehow, maybe by connecting it to 
-        the Web, since it resets everytime you unplug the laptop. I would 
-        also like to try using the real-time clock in the kit so the day 
-        automatically resets at midnight. I would also add two LEDs instead 
-        of one LED, one each representing the status of the waterbottle and 
-        meds. This way, they can be differentiated. I also want to make it portable. 
-        It doesn’t really work if I’m at school and can’t log it since it’s 
-        connected to my laptop. I also want to add buzzing for accessibility. 
-        Since right now, the only confirmation that someone has successfully tapped 
-        and logged is the LCD display showing a message, but it would be nice to have 
-        a vibration or buzz.
-      </p>
       <figure>
-        <img src="assets/final-project/final-prototype-operation-hcde439-final-ezgif.com-optimize.gif" height="200px" alt="gif of final prototype">
-        <figcaption>
-          My final prototype
-        </figcaption>
+        <img src="assets/final-project/pin-connection-table-hcde439-final-project.png" height="400px" alt="table of wiring connections" >
+        <figcaption>Table of all wiring connections.</figcaption>
       </figure>
       <p>
         <strong>Code</strong>: The code identifies each tag by its UID (unique ID), which 
@@ -580,6 +580,43 @@
           a confirmation msg or the overall status.
         </li>
       </ul>
+      <p>
+        <strong>Lessons & Challenges</strong>: I think figuring out the code was the hardest part. 
+        What worked for me was relying on the example code from Arduino 
+        for the LCD display, RFID reader, and potentiometer. 
+        But an issue I ran into with this is it was the most pins I 
+        have ever used in a project. So figuring out which pins would go 
+        where took a lot of brain power (especially trying to remember 
+        which ones needed to be PWM). Another thing that helped was 
+        separating my code into several different files to help separate 
+        all the different parts and pieces and functions. I did have to do quite a bit 
+        of debugging with Claude just because I didn't even know where to continue or 
+        how to figure out what was wrong. I attached the transcripts below. 
+        Another challenge I ran into was I tried to add a button to be able 
+        to cancel if I accidentally tapped to log, but wanted to undo. But 
+        for some reason the button wasn't working, and I was running out of time. 
+        So I just removed it. 
+      </p>
+      <p>
+        <strong>Next steps</strong>: I'd love to try out the button again when I have time. 
+        I'd also want to save progress somehow, maybe by connecting it to 
+        the Web, since it resets everytime you unplug the laptop. I would 
+        also like to try using the real-time clock in the kit so the day 
+        automatically resets at midnight. I would also add two LEDs instead 
+        of one LED, one each representing the status of the waterbottle and 
+        meds. This way, they can be differentiated. I also want to make it portable. 
+        It doesn’t really work if I’m at school and can’t log it since it’s 
+        connected to my laptop. I also want to add buzzing for accessibility. 
+        Since right now, the only confirmation that someone has successfully tapped 
+        and logged is the LCD display showing a message, but it would be nice to have 
+        a vibration or buzz.
+      </p>
+      <figure>
+        <img src="assets/final-project/final-prototype-operation-hcde439-final-ezgif.com-optimize.gif" height="200px" alt="gif of final prototype">
+        <figcaption>
+          My final prototype
+        </figcaption>
+      </figure>
       <p>
         Links to Claude chats (a lot of what AI helped with was debugging, 
         and also making things pretty / readable, like 
