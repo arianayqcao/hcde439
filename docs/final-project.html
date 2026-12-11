@@ -99,6 +99,12 @@
       <h2>Bill of Materials</h2>
       <ul>
         <li>
+          Arduino Uno and USB cable
+        </li>
+        <li>
+          Breadboard
+        </li>
+        <li>
           NFC tags (for attaching to items for tapping to RFID sensor)
         </li>
         <li>
@@ -153,10 +159,10 @@
           <h2 style="display: inline; cursor: pointer;">Code</h2>
         </summary>
         <pre><code class="language-cpp">
-          #include <SPI.h>
-          #include <MFRC522.h>
-          #include <LiquidCrystal.h>
-          #include <Wire.h>
+          #include &lt;SPI.h&gt;
+          #include &lt;MFRC522.h&gt;
+          #include &lt;LiquidCrystal.h&gt;
+          #include &lt;Wire.h&gt;
 
           #define SS_PIN     10
           #define RST_PIN    9
@@ -181,7 +187,7 @@
           unsigned long lastWater = 0;
           unsigned long lastMeds = 0;
           unsigned long waterDayStart = 0;
-          unsigned long splashUntil = 0;   // with your other globals
+          unsigned long splashUntil = 0;
 
           unsigned long messageUntil = 0;
           unsigned long lastTap = 0;
@@ -266,7 +272,6 @@
             B00000
           };
 
-
           void setup() {
             Serial.begin(9600);
             SPI.begin();
@@ -274,7 +279,7 @@
             pinMode(LED_PIN, OUTPUT);
             lcd.begin(16, 2);
 
-            // Register the custom character in slot 0
+            // Register the custom characters in slots 0-6
             lcd.createChar(0, progressBlock);
             lcd.createChar(1, apple);
             lcd.createChar(2, pear);
@@ -323,7 +328,7 @@
             lcd.setCursor(0, 0);
             lcd.print("loading...");
 
-            for (int col = 0; col < 16; col++) {
+            for (int col = 0; col &lt; 16; col++) {
               // Draw the solid block on the bottom row (row 1)
               lcd.setCursor(col, 1);
               lcd.write(byte(0));
@@ -331,8 +336,8 @@
               // Calculate and display percentage on the top right
               int percent = map(col + 1, 0, 16, 0, 100);
               lcd.setCursor(12, 0);
-              if (percent < 100) lcd.print(" ");
-              if (percent < 10) lcd.print(" ");
+              if (percent &lt; 100) lcd.print(" ");
+              if (percent &lt; 10) lcd.print(" ");
               lcd.print(percent);
               lcd.print("%");
 
@@ -363,8 +368,8 @@
             if (!mfrc522.PICC_ReadCardSerial()) return;
 
             String uid = "";
-            for (byte i = 0; i < mfrc522.uid.size; i++) {
-              if (mfrc522.uid.uidByte[i] < 0x10) uid += "0";
+            for (byte i = 0; i &lt; mfrc522.uid.size; i++) {
+              if (mfrc522.uid.uidByte[i] &lt; 0x10) uid += "0";
               uid += String(mfrc522.uid.uidByte[i], HEX);
             }
             uid.toUpperCase();
@@ -372,7 +377,7 @@
             mfrc522.PICC_HaltA();
             mfrc522.PCD_StopCrypto1();
 
-            if (now - lastTap < TAP_COOLDOWN) return;
+            if (now - lastTap &lt; TAP_COOLDOWN) return;
             lastTap = now;
 
             Serial.print("Tag UID: ");
@@ -421,30 +426,30 @@
 
           String formatAgo(unsigned long ms) {
             unsigned long mins = ms / 60000UL;
-            if (mins < 1) return "now";
-            if (mins < 60) return String(mins) + "m ago";
+            if (mins &lt; 1) return "now";
+            if (mins &lt; 60) return String(mins) + "m ago";
             return String(mins / 60) + "h ago";
           }
 
           String formatShort(unsigned long ms) {
             unsigned long mins = ms / 60000UL;
-            if (mins < 1) return "now";
-            if (mins < 60) return String(mins) + "m";
+            if (mins &lt; 1) return "now";
+            if (mins &lt; 60) return String(mins) + "m";
             return String(mins / 60) + "h";
           }
 
           void printLine(byte row, String text) {
-            while (text.length() < 16) text += " ";
+            while (text.length() &lt; 16) text += " ";
             lcd.setCursor(0, row);
             lcd.print(text.substring(0, 16));
           }
 
           void updateDisplay(unsigned long now) {
-            if (now < splashUntil) return;
-            if (now - lastDraw < 500) return;
+            if (now &lt; splashUntil) return;
+            if (now - lastDraw &lt; 500) return;
             lastDraw = now;
 
-            if (now < messageUntil) {
+            if (now &lt; messageUntil) {
               printLine(0, msgLine1);
               printLine(1, msgLine2);
               return;
@@ -468,18 +473,65 @@
     <!-- Technical Write-Up -->
     <section>
       <h2>Technical Write-Up</h2>
+      <p>no i didn't forget was built on an Arduino Uno R3. 
+        It used an RC522 RFID reader, a 16x2 LCD and a red LED. 
+      </p>
       <figure>
         <img src="assets/proposal/hcde439-arduino-final-project-tap-sketch.png" height="200px" alt="rough sketch of my proposal for a waterbottle with nfc system">
         <figcaption>
-          My initial proposal
+          This was my initial proposal!
         </figcaption>
       </figure>
+      <p>
+        <strong>Inputs</strong>: The RC522 reads NFC tags on a water bottle 
+        and a pill bottle (the serial numbers are read beforehand 
+        and added as constants in the code). It is connected by 
+        connecting SDA on pin 10, RST on pin 9, and SPI on pins 11-13. 
+        The RFID runs on 3.3V so is connected to the 3.3V pin on the 
+        Arduino. A potentiometer adjusts the LCD's contrast.
+      </p>
+      <p>
+        <strong>Outputs</strong>: The 1602A LCD is wired to pins 7 through 2. 
+        The red LED on pin 8 blinks when either water or meds 
+        need to be taken. It turns off once both have been satisfied.
+      </p>
+      <p>
+        <strong>Challenges</strong>: I think figuring out the code was the hardest part. 
+        What worked for me was relying on the example code from Arduino 
+        for the LCD display, RFID reader, and potentiometer. 
+        But an issue I ran into with this is it was the most pins I 
+        have ever used in a project. So figuring out which pins would go 
+        where took a lot of brain power (especially trying to remember 
+        which ones needed to be PWM). Another thing that helped was 
+        separating my code into several different files to help separate 
+        all the different parts and pieces and functions. I did have to do quite a bit 
+        of debugging with Claude just because I didn't even know where to continue or 
+        how to figure out what was wrong. I attached the transcripts below. 
+        Another challenge I ran into was I tried to add a button to be able 
+        to cancel if I accidentally tapped to log, but wanted to undo. But 
+        for some reason the button wasn't working, and I was running out of time. 
+        So I just removed it. 
+      </p>
+      <p>
+        <strong>Next steps</strong>: I'd love to try out the button again when I have time. 
+        I'd also want to save progress somehow, maybe by connecting it to 
+        the Web, since it resets everytime you unplug the laptop. I would 
+        also like to try using the real-time clock in the kit so the day 
+        automatically resets at midnight. I would also add two LEDs instead 
+        of one LED, one each representing the status of the waterbottle and 
+        meds. This way, they can be differentiated.
+      </p>
       <figure>
         <img src="assets/final-project/final-prototype-operation-hcde439-final-ezgif.com-optimize.gif" height="200px" alt="gif of final prototype">
         <figcaption>
           My final prototype
         </figcaption>
       </figure>
+      <p>
+        Links to Claude chats: 
+        https://claude.ai/share/7fc53415-8974-47ca-b2f8-293b1baa249d
+        https://claude.ai/share/cf02aaef-1dcf-4b6e-a7b3-c25d4a28de71
+      </p>
     </section>
 
   <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.4.0/highlight.min.js"></script>
