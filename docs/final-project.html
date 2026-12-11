@@ -533,7 +533,57 @@
         </figcaption>
       </figure>
       <p>
-        Links to Claude chats: 
+        <strong>Code</strong>: The code identifies each tag by its UID (unique ID), which 
+        was read through my phone app NFCTools (also known as the serial number). 
+        This is so the water and pill bottles can trigger different actions. 
+        The goal for water intake is 4 water bottles a day. Once the user has logged water, 
+        there is an hour break until the next reminder. The 4-count resets after 24 hours / 
+        the next day. For the meds, there's only one reminder per day. 
+        There's quite a few helper functions that I have. 
+        The constants created are pins that connect the RFID reader, the LED, as well as 
+        IDs of the NFC tags, goals for water, intervals of time between reminders, a length 
+        of time for a confirmation to stay on screen, and a backup of 1.5s to ignore 
+        repeat taps (after my failed button). 
+      </p>
+      <p>
+        void setup() runs once when the Arduino turns on. It starts the serial monitor, RFID 
+        reader, LED pin and LCD display. It also saves the custom characters 
+        to the LCD, then plays the loading animation and title screen.
+      </p>
+      <p>
+        void loop() repeats infinitely. It records the current time, 
+        checks for a daily reset, checks for tags tapped, updates the LED status and 
+        LCD display status. 
+      </p>
+      <p>Here are what my many helper functions do:</p>
+      <ul>
+        <li>runLoadingScreen() is the loading screen block animation</li>
+        <li>waterDue() returns a boolean. true if I'm under the goal and haven't 
+          logged a bottle or has been an hour since the last log.
+        </li>
+        <li>medsDue() returns a boolean. true if meds haven't been logged.</li>
+        <li>checkDayReset() sets bottle count back to 0 once 24 hours have passed. For testing, 
+          I had this at five minutes so I could check the reset worked. 
+        </li>
+        <li>checkTag() reads the NFC tags ID's and matches them to water / meds. 
+          It logs them and picks the appropriate message!
+        </li>
+        <li>showMessage() stores a message and how long to show the message.</li>
+        <li>updateLED() updates the LED status, blinking if anything is due, and off 
+          if otherwise
+        </li>
+        <li>formatAgo() turns time into 5m ago for easy readability.</li>
+        <li>formatShort() formatShort does same without ago.</li>
+        <li>printLine() trims text to 16 characters. It basically helps clean up text. 
+        </li>
+        <li>updateDisplay() refreshes the screen every 500 ms! It shows either 
+          a confirmation msg or the overall status.
+        </li>
+      </ul>
+      <p>
+        Links to Claude chats (a lot of what AI helped with was debugging, 
+        and also making things pretty / readable, like 
+        formatting): 
         https://claude.ai/share/7fc53415-8974-47ca-b2f8-293b1baa249d
         https://claude.ai/share/cf02aaef-1dcf-4b6e-a7b3-c25d4a28de71
         https://claude.ai/share/eb497bde-2dcf-4adb-a028-270814b391f9
