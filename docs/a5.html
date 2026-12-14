@@ -196,9 +196,43 @@
           Write (pseudo) code that shows how you would move the motors both forward, both back, 
           then one forward one back, and one back then forward.
       </h3>
+      <figure>
+        <img src="assets/a5/q3-schematic-a5.jpg" height="400px" alt="schematic">
+        <figcaption>
+          The L293D module.
+        </figcaption>
+      </figure>
       <p>
-        TO-DO: Enter your response here.
+        Pseudocode: 
       </p>
+      <pre><code>
+        In setup, set pin 5 and 6 as output. Attach servo to pin 9 and set servo to 90 degrees. 
+        // both forward
+        Set pin 5 HIGH
+        Set pin 6 LOW
+        Move servo to 180 degrees
+        Wait 2 seconds
+
+        // both backward
+        Set pin 5 LOW
+        Set pin 6 HIGH
+        Move servo to 0 degrees
+        Wait 2 seconds
+
+        // DC forward, servo backward
+        Move servo to 180 degrees
+        Wait until servo reaches position
+        Set pin 5 HIGH
+        Set pin 6 LOW
+        Move servo to 0 degrees
+        Wait 2 seconds
+
+        // DC backward, servo forward
+        Set pin 5 LOW
+        Set pin 6 HIGH
+        Move servo to 180 degrees
+        Wait 2 seconds
+      </code></pre>
       <br>
 
       <!-- Question 4 -->
