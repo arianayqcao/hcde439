@@ -60,6 +60,64 @@
     <section>
       <h2>Code Snippet</h2>
       <pre><code class="language-cpp">
+        // include the IRRemote library (i'm using 2.6.0)
+        #include <IRremote.h>
+
+        // turn variable "IrReceiverPin" to pin 12
+        int IrReceiverPin = 12;
+
+        // create new instance of "irrecv" and save this instance in variable
+        IRrecv irrecv(IrReceiverPin);
+
+        // define variable results to store received button code
+        decode_results results;
+
+        // store whether LED strip is on or off
+        bool ledState = false;
+
+        // setup runs once at start
+        void setup() {
+          // initialize serial monitor
+          Serial.begin(9600);
+
+          // initialize pin 8 (connected to LED strip) as output
+          pinMode(8, OUTPUT);
+
+          // When IR-remote library crashes we can see it from the shown text
+          Serial.println("Starting IR-receiver...");
+
+          // start IR receiver
+          irrecv.enableIRIn();
+
+          // Print confirmation that IR receiver is active
+          Serial.println("IR-receiver active");
+
+          // turn off LED strip
+          digitalWrite(8, LOW);
+        }
+
+        // after setup, runs in loop infinitely
+        void loop() {
+          // when IR-receiver receives a signal
+          if (irrecv.decode(&results)) {
+            // print as HEX value
+            Serial.println(results.value, HEX);
+
+            // ignore repeated signals from holding down a button
+            if (results.value != 0xFFFFFFFFUL &&
+                // incorrect button codes will be unknown
+                results.decode_type != UNKNOWN) {
+
+              // toggle LED strip on or off
+              ledState = !ledState;
+              // write state to LED strip
+              digitalWrite(8, ledState);
+            }
+
+            // prepare IR-receiver to receive next signal
+            irrecv.resume();
+          }
+        }
       </code></pre>
     </section>
     <br>
@@ -87,17 +145,10 @@
 
       <!-- Question 1 -->
       <h3>
-        1: Question
+        1: These are the datasheets for the n-mosfet transistor: DMT6009LCT, IRLZ44N, P30N06LE. 
+          Read the text on your mosfet to see which one you have. For your mosfet, what is the 
+          absolute maximum amount of current between pins 2 and 3?
       </h3>
-      <div class="image-placeholder">
-        <span>Graph of voltage over time at pin 9.</span>
-      </div>
-      <!-- <figure>
-        <img src="assets/a4/circuit.jpg" height="400px" alt="breadboard with three leds, one lit up">
-        <figcaption>
-          TO-DO: Write a caption.
-        </figcaption>
-      </figure> -->
       <p>
         TO-DO: Enter your response here.
       </p>
@@ -105,7 +156,9 @@
 
       <!-- Question 2 -->
       <h3>
-        2: Question
+        2: Draw a schematic for a circuit with using at least your arduino, a DC motor, and 
+          a flyback diode. Find parts with datasheets you could use for each of these schematic 
+          components.
       </h3>
       <p>
         TO-DO: Enter your response here.
@@ -114,7 +167,12 @@
 
       <!-- Question 3 -->
       <h3>
-        3: Question
+        3: Here is the datasheet for the L293D chip: https://www.ti.com/product/L293D. 
+          Draw a schematic using at least your arduino, this chip, and two motors. 
+          Write (pseudo) code that shows how you would move the motors both forward, both back, 
+          then one forward one back, and one back then forward.
+
+
       </h3>
       <p>
         TO-DO: Enter your response here.
@@ -123,14 +181,10 @@
 
       <!-- Question 4 -->
        <h3>
-        4: Did you use AI tools in completing this assignment
-          ? If yes,
-          please provide details on how / when,
-          as well as a brief reflection.If you used an LLM,
-          please
-          'share' your conversation and include it as part of your submission,
-          or cite the prompt(s) you used and the output.If no,
-          you can either leave this question blank,
+        4: Did you use AI tools in completing this assignment? If yes, 
+          please provide details on how / when, as well as a brief reflection. 
+          If you used an LLM, please 'share' your conversation and include it as part of your submission, 
+          or cite the prompt(s) you used and the output. If no, you can either leave this question blank, 
           or provide other information if you'd like.
        </h3>
        <p>
